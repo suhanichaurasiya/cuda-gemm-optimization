@@ -9,8 +9,25 @@ memory coalescing, shared-memory tiling, register blocking, and vectorized memor
 
 ## Results
 
-<!-- RESULTS: replace with the table printed by `python3 scripts/plot.py` after running on a GPU -->
-_Benchmarks pending: run `run_on_colab.ipynb` on a T4 GPU to reproduce._
+Measured on an **NVIDIA Tesla T4** (Google Colab), FP32, square matrices.
+
+| Kernel (N=2048) | ms | GFLOPS | % of cuBLAS | Speedup vs naive |
+|---|---|---|---|---|
+| cuBLAS | 2.595 | 6,622 | 100.0% | 107x |
+| 1_naive | 277.880 | 62 | 0.9% | 1.0x |
+| 2_coalesced | 29.486 | 583 | 8.8% | 9.4x |
+| 3_shared_mem | 19.220 | 894 | 13.5% | 14.5x |
+| 4_1d_blocktile | 9.022 | 1,904 | 28.8% | 30.8x |
+| 5_2d_blocktile | 4.655 | 3,691 | 55.7% | 59.7x |
+| 6_vectorized | 4.402 | 3,903 | **58.9%** | **63.2x** |
+
+All kernels matched cuBLAS output (max abs error 1.6e-4 at N=2048).
+
+**Notes on reading the numbers**
+- **Biggest single jump: coalescing (9.4x).** Same math, only the thread-to-data mapping changed, so the naive kernel is memory-bound by uncoalesced loads.
+- **Register blocking (kernels 4-5) doubles throughput twice** by doing more FMAs per shared-memory load.
+- **At N=1024** the vectorized kernel timed at ~101% of cuBLAS; at that size runs are short and cuBLAS may pick a different algorithm, so treat it as noise rather than a win.
+- **At N=4096** cuBLAS itself fell to ~4.1 TFLOPS (from 6.6 at N=2048), consistent with T4 power/thermal throttling during the long run, so N=2048 is used as the headline. The error check was also made NaN-aware after the first run.
 
 ## Optimization steps
 

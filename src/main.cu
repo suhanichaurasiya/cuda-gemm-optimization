@@ -125,8 +125,13 @@ int main(int argc, char** argv) {
       run_kernel(id, M, N, K, dA, dB, dC);
       CUDA_CHECK(cudaDeviceSynchronize());
       CUDA_CHECK(cudaMemcpy(hC.data(), dC, bytes, cudaMemcpyDeviceToHost));
+      // NaN-aware: std::fmax silently drops NaN, so check it explicitly
       double max_err = 0;
-      for (int i = 0; i < n * n; ++i) max_err = std::fmax(max_err, std::fabs(hC[i] - hRef[i]));
+      for (int i = 0; i < n * n; ++i) {
+        const double diff = std::fabs((double)hC[i] - (double)hRef[i]);
+        if (std::isnan(diff) || std::isnan(hRef[i])) { max_err = INFINITY; break; }
+        if (diff > max_err) max_err = diff;
+      }
       const bool ok = max_err < 1e-2;  // FP32 accumulation order differs from cuBLAS
       all_correct &= ok;
 
