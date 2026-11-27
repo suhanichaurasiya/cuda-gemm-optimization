@@ -1,0 +1,13 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  emulator-test:
+    # GitHub runners have no GPU, so CI checks kernel logic with the CPU emulator.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run kernels on CPU emulator and compare to reference
+        run: make test
